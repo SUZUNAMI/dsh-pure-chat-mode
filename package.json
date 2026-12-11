@@ -1,0 +1,44 @@
+{
+  "name": "dsh-pure-chat-mode",
+  "version": "0.2.0",
+  "description": "Pure Chat 预设：零系统提示词、零工具（通用屏蔽全局层与 agent own 层）、零运行时上下文，只保留上下文压缩。",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "agent-preset",
+    "pure-chat",
+    "zero-tools"
+  ],
+  "author": "SUZUNAMI",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SUZUNAMI/dsh-pure-chat-mode.git"
+  },
+  "homepage": "https://github.com/SUZUNAMI/dsh-pure-chat-mode",
+  "bugs": {
+    "url": "https://github.com/SUZUNAMI/dsh-pure-chat-mode/issues"
+  },
+  "engines": {
+    "dsh": ">=0.2.1-rc.1",
+    "node": "^22.19.0 || >=24.0.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

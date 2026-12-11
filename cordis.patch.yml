@@ -1,0 +1,53 @@
+# Pure Chat 预设：零系统提示词、零工具（通用）、零运行时上下文，仅保留上下文压缩。
+#
+# v0.2.0 的零工具是**通用**的：本包在预设作用域装一个零工具执行器，同时用
+# restrict 与 guard 做纵深防御，因此全局层、祖先层与 agent own 层的全部工具
+# 都被屏蔽，**无需给 dsh-sentinel 等任何第三方插件打补丁**。
+#
+# 组合逻辑（详见设计方案.md）：
+#   * persona：prefix 置空 + complete，压制全局与插件贡献的全部提示词段；
+#     includeRuntimeContext: false 过滤 required !== true 的运行时上下文。
+#   * dsh-pure-chat-mode：
+#       1. ctx.tools.setExecutor(zeroToolsExecutor) —— 预设作用域的零工具
+#          执行器 describe() 恒返回 { schemas: [] }。宿主唯一的工具 schema
+#          提供方 ToolsService 按作用域选择执行器，所以全局工具、祖先层工具
+#          以及在 agent/created 里用 agent.ctx.tools.register 注册的 own 层
+#          工具（如 dsh-sentinel 的 sentinel_*）一起被剥离；describe 刻意省略
+#          knownNames，由宿主回填已知名字，兼容自定义 toolOrder。
+#       2. ctx.tools.restrict({ allow: [] }) —— 纵深防御，提前把全局/继承
+#          工具从 view() 摘除（挂载前后动态注册的都一样）。
+#       3. ctx.tools.guard(() => 拒绝原因) —— 纵深防御，单调拒绝任何执行。
+#       4. 在预设作用域遮蔽唯一 required 的 working-directory:current，
+#          使运行时上下文清单为空。
+#   * compaction 隔离组：context compaction 与 /compact 命令照常可用，二者都不注册
+#     任何提示词段、上下文或工具，不会破坏“零注入”。
+#   * 不挂 agent-instructions / skill-* / time-context / repeat-tool-reminder 等行，
+#     AGENTS.md、技能目录与时间信息因此完全不注入；会话标题生成保持宿主默认
+#     （独立请求，不进入对话消息序列）。
+- insert:
+    - id: preset-pure-chat
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: pure-chat
+        name: Pure Chat
+        description: 纯净聊天：零系统提示词、零工具、不加载 AGENTS.md 与技能目录、无运行时上下文，仅保留上下文压缩。
+        order: 0
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: ''
+              complete: true
+              includeRuntimeContext: false
+          - id: pure-chat-zero-tools
+            name: dsh-pure-chat-mode
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
